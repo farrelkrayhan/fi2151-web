@@ -5,34 +5,51 @@
   <title>Simulasi Bandul Sudut Besar</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body style="font-family: sans-serif; max-width: 720px; margin: 20px auto;">
-  <label for="a-select"><strong>Pilih nilai a:</strong> </label>
-  <select id="a-select">
-    <option value="0.1">0.1</option>
-    <option value="0.2">0.2</option>
-    <option value="0.3">0.3</option>
-    <option value="0.4">0.4</option>
-    <option value="0.5">0.5</option>
-    <option value="0.6">0.6</option>
-    <option value="0.7">0.7</option>
-    <option value="0.8">0.8</option>
-    <option value="0.9" selected>0.9</option>
-    <option value="0.99">0.99</option>
-  </select>
+<body style="font-family: sans-serif; max-width: 720px; margin: 20px auto; padding: 0 15px;">
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <label for="a-select"><strong>Pilih nilai a:</strong></label>
+    <select id="a-select" style="padding: 4px 8px; font-size: 14px;">
+      <option value="0.1" selected>0.1</option>
+      <option value="0.2">0.2</option>
+      <option value="0.3">0.3</option>
+      <option value="0.4">0.4</option>
+      <option value="0.5">0.5</option>
+      <option value="0.6">0.6</option>
+      <option value="0.7">0.7</option>
+      <option value="0.8">0.8</option>
+      <option value="0.9">0.9</option>
+      <option value="0.99">0.99</option>
+    </select>
+    <button id="run-btn" style="padding: 5px 12px; font-size: 14px; cursor: pointer;">Tampilkan</button>
+  </div>
 
   <div id="cnt" style="margin-top: 15px;"></div>
 
-  <script type="module">
-    import { Console as CLI } from "https://endap.github.io/libs/endap/0.0.4/endap.min.js";
-
+  <script>
     const select = document.getElementById("a-select");
+    const runBtn = document.getElementById("run-btn");
     const cnt = document.getElementById("cnt");
+    let currentChart = null;
 
     function runSimulation(a) {
+      if (currentChart) {
+        currentChart.destroy();
+      }
       cnt.innerHTML = "";
 
-      const consoles = CLI.create("150px");
-      cnt.append(consoles.el);
+      const consoleBox = document.createElement("div");
+      Object.assign(consoleBox.style, {
+        height: "150px",
+        overflowY: "auto",
+        backgroundColor: "#1e1e1e",
+        color: "#e6e6e6",
+        fontFamily: "monospace",
+        fontSize: "13px",
+        padding: "10px",
+        borderRadius: "6px",
+        whiteSpace: "pre",
+      });
+      cnt.appendChild(consoleBox);
 
       const T0 = 1;
       const tbeg = 0;
@@ -46,8 +63,7 @@
       const w0 = Math.sqrt(g / R);
       const N = (tend - tbeg) / dt;
 
-      consoles.log("t\tθ-the\tθ-num");
-
+      const logLines = ["t\tθ-the\tθ-num"];
       const data_the = [];
       const data_num = [];
 
@@ -57,7 +73,7 @@
       let q_num = A;
 
       for (let n = 0; n <= N; n++) {
-        if (tobs >= Tobs || tobs == 0) {
+        if (tobs >= Tobs || tobs === 0) {
           const q_the = A * Math.cos(w0 * t);
           const t_str = t.toFixed(digit);
           const q_the_str = q_the.toFixed(digit);
@@ -66,9 +82,7 @@
           data_the.push({ x: Number(t_str), y: Number(q_the_str) });
           data_num.push({ x: Number(t_str), y: Number(q_num_str) });
 
-          consoles.log(t_str, "\t");
-          consoles.log(q_the_str, "\t");
-          consoles.log(q_num_str);
+          logLines.push(`${t_str}\t${q_the_str}\t${q_num_str}`);
           tobs = 0;
         }
         w_num += -(g / R) * Math.sin(q_num) * dt;
@@ -78,14 +92,18 @@
         tobs += dt;
       }
 
+      consoleBox.textContent = logLines.join("\n");
+
       const can = document.createElement("canvas");
       Object.assign(can.style, {
         width: "100%",
         border: "1px solid #ccc",
         marginTop: "10px",
+        borderRadius: "6px",
       });
+      cnt.appendChild(can);
 
-      new Chart(can, {
+      currentChart = new Chart(can, {
         type: "scatter",
         data: {
           datasets: [
@@ -120,11 +138,10 @@
           },
         },
       });
-
-      cnt.append(can);
     }
 
     select.addEventListener("change", () => runSimulation(parseFloat(select.value)));
+    runBtn.addEventListener("click", () => runSimulation(parseFloat(select.value)));
     runSimulation(parseFloat(select.value));
   </script>
 </body>
