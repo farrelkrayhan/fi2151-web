@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SDD 1-Div Vanilla JS Apps (26k31)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 760px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f8f9fa;
+      color: #222;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h3>Example 1: Bouncing Circle</h3>
+    <div id="cnt1"></div>
+  </div>
+
+  <div class="card">
+    <h3>Example 2: 100 Two-Digit Random Numbers</h3>
+    <div id="cnt2"></div>
+  </div>
+
+  <div class="card">
+    <h3>Example 3: Traveling Sinusoidal Wave</h3>
+    <div id="cnt3"></div>
+  </div>
+
+  <div class="card">
+    <h3>Example 4: Swinging Pendulum (Velocity Color & Period)</h3>
+    <div id="cnt4"></div>
+  </div>
+
+  <div class="card">
+    <h3>Example 5: Floating Box & Water Level Slider</h3>
+    <div id="cnt5"></div>
+  </div>
+
+  <div class="card">
+    <h3>Example 6: Aquarium Physics Simulation</h3>
+    <div id="cnt6"></div>
+  </div>
+
+  <div class="card">
+    <h3>Example 7: Draggable 2D Spring-Pendulum (SVG)</h3>
+    <div id="cnt7"></div>
+  </div>
+
+  <script>
+    // ================= EXAMPLE 1 =================
+    {
+      const cnt = document.getElementById("cnt1");
+      cnt.style.display = "flex";
+      cnt.style.alignItems = "flex-end";
+      cnt.style.gap = "8px";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 200;
+      canvas.height = 200;
+      canvas.style.border = "1px solid #333";
+      canvas.style.background = "#181c24";
+
+      const btn = document.createElement("button");
+      btn.textContent = "start";
+
+      cnt.append(canvas, btn);
+
+      const ctx = canvas.getContext("2d");
+      let x = 100, y = 60, vx = 2.2, vy = 1.8, r = 10;
+      let running = false, animId = null;
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#1e6bff";
+        ctx.fill();
+      }
+
+      function update() {
+        if (!running) return;
+        x += vx;
+        y += vy;
+        if (x - r <= 0 || x + r >= canvas.width) vx *= -1;
+        if (y - r <= 0 || y + r >= canvas.height) vy *= -1;
+        draw();
+        animId = requestAnimationFrame(update);
+      }
+
+      btn.addEventListener("click", () => {
+        running = !running;
+        btn.textContent = running ? "stop" : "start";
+        if (running) update();
+        else cancelAnimationFrame(animId);
+      });
+
+      draw();
+    }
+
+    // ================= EXAMPLE 2 =================
+    {
+      const cnt = document.getElementById("cnt2");
+      cnt.style.display = "flex";
+      cnt.style.alignItems = "flex-end";
+      cnt.style.gap = "8px";
+
+      const textarea = document.createElement("textarea");
+      textarea.rows = 7;
+      textarea.cols = 32;
+      textarea.placeholder = "Generated numbers will appear here...";
+      textarea.style.background = "#181c24";
+      textarea.style.color = "#e6e6e6";
+      textarea.style.padding = "8px";
+
+      const genBtn = document.createElement("button");
+      genBtn.textContent = "generate";
+
+      const clearBtn = document.createElement("button");
+      clearBtn.textContent = "clear";
+
+      cnt.append(textarea, genBtn, clearBtn);
+
+      genBtn.addEventListener("click", () => {
+        const numbers = [];
+        for (let i = 0; i < 100; i++) {
+          const num = Math.floor(Math.random() * 100);
+          numbers.push(String(num).padStart(2, "0"));
+        }
+        textarea.value = numbers.join(", ");
+      });
+
+      clearBtn.addEventListener("click", () => {
+        textarea.value = "";
+      });
+    }
+
+    // ================= EXAMPLE 3 =================
+    {
+      const cnt = document.getElementById("cnt3");
+      cnt.style.display = "flex";
+      cnt.style.flexWrap = "wrap";
+      cnt.style.alignItems = "flex-end";
+      cnt.style.gap = "10px";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 420;
+      canvas.height = 180;
+      canvas.style.border = "1px solid #ccc";
+
+      const textarea = document.createElement("textarea");
+      textarea.rows = 5;
+      textarea.cols = 20;
+      textarea.value = "amplitude: 50\nperiod: 4\nwavelength: 200\nphase: 0";
+
+      const btn = document.createElement("button");
+      btn.textContent = "start";
+
+      cnt.append(canvas, textarea, btn);
+
+      const ctx = canvas.getContext("2d");
+      let running = false, t = 0, lastTime = null;
+
+      function parseParams() {
+        const params = { amplitude: 50, period: 4, wavelength: 200, phase: 0 };
+        textarea.value.split("\n").forEach(line => {
+          const [k, v] = line.split(":");
+          if (k && v && !isNaN(parseFloat(v))) {
+            params[k.trim().toLowerCase()] = parseFloat(v);
+          }
+        });
+        return params;
+      }
+
+      function drawWave(time) {
+        const { amplitude, period, wavelength, phase } = parseParams();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#444";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(`Amplitude: ${amplitude} | Period: ${period} s | Wavelength: ${wavelength} px`, 10, 18);
+
+        ctx.strokeStyle = "#ddd";
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height / 2);
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#007bff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= canvas.width; x++) {
+          const y = canvas.height / 2 - amplitude * Math.sin((2 * Math.PI * x) / wavelength - (2 * Math.PI * time) / period + phase);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      function loop(now) {
+        if (!running) return;
+        if (lastTime !== null) t += (now - lastTime) / 1000;
+        lastTime = now;
+        drawWave(t);
+        requestAnimationFrame(loop);
+      }
+
+      btn.addEventListener("click", () => {
+        running = !running;
+        btn.textContent = running ? "stop" : "start";
+        lastTime = null;
+        if (running) requestAnimationFrame(loop);
+      });
+
+      drawWave(0);
+    }
+
+    // ================= EXAMPLE 4 =================
+    {
+      const cnt = document.getElementById("cnt4");
+      cnt.style.display = "flex";
+      cnt.style.alignItems = "flex-end";
+      cnt.style.gap = "10px";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 340;
+      canvas.height = 240;
+      canvas.style.border = "1px solid #ccc";
+
+      const btn = document.createElement("button");
+      btn.textContent = "start";
+
+      cnt.append(canvas, btn);
+
+      const ctx = canvas.getContext("2d");
+      const pivotX = 170, pivotY = 30, L = 160;
+      const maxAngle = 0.35; // small angle (rad)
+      const T = 2.0;
+      const omega = (2 * Math.PI) / T;
+      let running = false, elapsed = 0, lastTime = null;
+
+      function drawPendulum(angle, time) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const bobX = pivotX + L * Math.sin(angle);
+        const bobY = pivotY + L * Math.cos(angle);
+
+        // String
+        ctx.strokeStyle = "#555";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(bobX, bobY);
+        ctx.stroke();
+
+        // Pivot
+        ctx.fillStyle = "#333";
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "12px sans-serif";
+        ctx.fillText("Pivot", pivotX + 8, pivotY + 4);
+
+        // Velocity ratio: 0 at peak (blue) -> 1 at lowest point (red)
+        const vNorm = Math.min(1, Math.abs(Math.sin(omega * time)));
+        const red = Math.round(255 * vNorm);
+        const blue = Math.round(255 * (1 - vNorm));
+
+        ctx.fillStyle = `rgb(${red}, 0, ${blue})`;
+        ctx.beginPath();
+        ctx.arc(bobX, bobY, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        const periods = time / T;
+        ctx.fillStyle = "#222";
+        ctx.fillText(`Elapsed Time: ${time.toFixed(2)} s`, 12, 210);
+        ctx.fillText(`Period Count: ${periods.toFixed(2)}`, 12, 228);
+      }
+
+      function loop(now) {
+        if (!running) return;
+        if (lastTime !== null) elapsed += (now - lastTime) / 1000;
+        lastTime = now;
+        const angle = -maxAngle * Math.cos(omega * elapsed);
+        drawPendulum(angle, elapsed);
+        requestAnimationFrame(loop);
+      }
+
+      btn.addEventListener("click", () => {
+        running = !running;
+        btn.textContent = running ? "stop" : "start";
+        lastTime = null;
+        if (running) requestAnimationFrame(loop);
+      });
+
+      drawPendulum(-maxAngle, 0);
+    }
+
+    // ================= EXAMPLE 5 =================
+    {
+      const cnt = document.getElementById("cnt5");
+      cnt.style.display = "flex";
+      cnt.style.alignItems = "center";
+      cnt.style.gap = "14px";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 260;
+      canvas.height = 220;
+      canvas.style.border = "1px solid #ccc";
+
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = 20;
+      slider.max = 170;
+      slider.value = 100;
+      slider.style.writingMode = "vertical-lr";
+      slider.style.direction = "rtl";
+      slider.style.height = "180px";
+
+      cnt.append(canvas, slider);
+
+      const ctx = canvas.getContext("2d");
+
+      function draw() {
+        const waterHeight = Number(slider.value);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const left = 40, right = 220, bottom = 200, top = 20;
+        const waterY = bottom - waterHeight;
+
+        // Water
+        ctx.fillStyle = "rgba(54, 162, 235, 0.45)";
+        ctx.fillRect(left, waterY, right - left, waterHeight);
+
+        // Floating box near water surface
+        const boxW = 44, boxH = 26;
+        const boxX = (left + right - boxW) / 2;
+        const boxY = waterY - boxH * 0.6;
+        ctx.fillStyle = "#d9822b";
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = "#7a440e";
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        // 2D Container walls
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(left, top);
+        ctx.lineTo(left, bottom);
+        ctx.lineTo(right, bottom);
+        ctx.lineTo(right, top);
+        ctx.stroke();
+      }
+
+      slider.addEventListener("input", draw);
+      draw();
+    }
+
+    // ================= EXAMPLE 6 =================
+    {
+      const cnt = document.getElementById("cnt6");
+      cnt.style.display = "flex";
+      cnt.style.flexDirection = "column";
+      cnt.style.gap = "10px";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 360;
+      canvas.height = 260;
+      canvas.style.border = "1px solid #ccc";
+      canvas.style.background = "#f0f7ff";
+
+      const controls = document.createElement("div");
+      controls.style.display = "flex";
+      controls.style.flexWrap = "wrap";
+      controls.style.gap = "10px";
+      controls.style.alignItems = "center";
+      controls.style.fontSize = "13px";
+
+      const ballYSlider = document.createElement("input");
+      ballYSlider.type = "range";
+      ballYSlider.min = 35;
+      ballYSlider.max = 220;
+      ballYSlider.value = 50;
+
+      const waterSlider = document.createElement("input");
+      waterSlider.type = "range";
+      waterSlider.min = 40;
+      waterSlider.max = 180;
+      waterSlider.value = 120;
+
+      const densitySlider = document.createElement("input");
+      densitySlider.type = "range";
+      densitySlider.min = 300;
+      densitySlider.max = 2000;
+      densitySlider.step = 50;
+      densitySlider.value = 1200;
+
+      const releaseBtn = document.createElement("button");
+      releaseBtn.textContent = "Release";
+
+      const resetBtn = document.createElement("button");
+      resetBtn.textContent = "Reset";
+
+      controls.append(
+        "Ball Y:", ballYSlider,
+        "Water:", waterSlider,
+        "Ball Density:", densitySlider,
+        releaseBtn, resetBtn
+      );
+
+      cnt.append(canvas, controls);
+
+      const ctx = canvas.getContext("2d");
+      const waterDensity = 1000;
+      const g = 400; // px/s^2
+      const r = 14;
+      let ballY = Number(ballYSlider.value);
+      let vy = 0;
+      let falling = false;
+      let lastTime = null;
+
+      function drawAquarium() {
+        const waterLevel = Number(waterSlider.value);
+        const ballDensity = Number(densitySlider.value);
+        const aqLeft = 50, aqRight = 310, aqBottom = 240, aqTop = 45;
+        const waterTop = aqBottom - waterLevel;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#111";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText(`Water Density: ${waterDensity} kg/m³`, 12, 18);
+        ctx.fillText(`Ball Density: ${ballDensity} kg/m³`, 12, 34);
+
+        // Water
+        ctx.fillStyle = "rgba(0, 140, 255, 0.35)";
+        ctx.fillRect(aqLeft, waterTop, aqRight - aqLeft, waterLevel);
+
+        // Aquarium walls
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(aqLeft, aqTop);
+        ctx.lineTo(aqLeft, aqBottom);
+        ctx.lineTo(aqRight, aqBottom);
+        ctx.lineTo(aqRight, aqTop);
+        ctx.stroke();
+
+        // Ball
+        ctx.fillStyle = "#d93829";
+        ctx.beginPath();
+        ctx.arc(180, ballY, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function step(now) {
+        if (!falling) return;
+        if (lastTime !== null) {
+          const dt = Math.min(0.03, (now - lastTime) / 1000);
+          const waterLevel = Number(waterSlider.value);
+          const ballDensity = Number(densitySlider.value);
+          const aqBottom = 240;
+          const waterTop = aqBottom - waterLevel;
+
+          let ay = g;
+          if (ballY + r > waterTop) {
+            const subRatio = Math.min(1, (ballY + r - waterTop) / (2 * r));
+            const buoyantAcc = g * (waterDensity / ballDensity) * subRatio;
+            const dragAcc = -3.5 * vy * subRatio;
+            ay = g - buoyantAcc + dragAcc;
+          }
+
+          vy += ay * dt;
+          ballY += vy * dt;
+
+          if (ballY + r > aqBottom) {
+            ballY = aqBottom - r;
+            vy = 0;
+          }
+          if (ballY - r < 25) {
+            ballY = 25 + r;
+            vy = 0;
+          }
+        }
+        lastTime = now;
+        drawAquarium();
+        requestAnimationFrame(step);
+      }
+
+      ballYSlider.addEventListener("input", () => {
+        if (!falling) {
+          ballY = Number(ballYSlider.value);
+          drawAquarium();
+        }
+      });
+      waterSlider.addEventListener("input", drawAquarium);
+      densitySlider.addEventListener("input", drawAquarium);
+
+      releaseBtn.addEventListener("click", () => {
+        if (!falling) {
+          falling = true;
+          lastTime = null;
+          requestAnimationFrame(step);
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        falling = false;
+        vy = 0;
+        ballYSlider.value = 50;
+        waterSlider.value = 120;
+        densitySlider.value = 1200;
+        ballY = 50;
+        drawAquarium();
+      });
+
+      drawAquarium();
+    }
+
+    // ================= EXAMPLE 7 =================
+    {
+      const cnt = document.getElementById("cnt7");
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("width", "340");
+      svg.setAttribute("height", "250");
+      svg.style.border = "1px solid #ccc";
+      svg.style.touchAction = "none";
+
+      const polyline = document.createElementNS(svgNS, "polyline");
+      polyline.setAttribute("fill", "none");
+      polyline.setAttribute("stroke", "#444");
+      polyline.setAttribute("stroke-width", "2");
+
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("r", "14");
+      circle.setAttribute("fill", "#28a745");
+      circle.style.cursor = "grab";
+
+      svg.append(polyline, circle);
+      cnt.append(svg);
+
+      const anchorX = 170, anchorY = 20;
+      const restLen = 110, k = 18, g = 260, damping = 0.992;
+      let bobX = 230, bobY = 130, vx = 0, vy = 0;
+      let dragging = false, lastTime = null;
+
+      function updateSpringPath() {
+        const dx = bobX - anchorX;
+        const dy = bobY - anchorY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist, uy = dy / dist;
+        const nx = -uy, ny = ux;
+
+        const coils = 12;
+        const pts = [`${anchorX},${anchorY}`];
+        for (let i = 1; i < coils; i++) {
+          const frac = i / coils;
+          const side = i % 2 === 0 ? 7 : -7;
+          const px = anchorX + dx * frac + nx * side;
+          const py = anchorY + dy * frac + ny * side;
+          pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+        }
+        pts.push(`${bobX.toFixed(1)},${bobY.toFixed(1)}`);
+
+        polyline.setAttribute("points", pts.join(" "));
+        circle.setAttribute("cx", bobX);
+        circle.setAttribute("cy", bobY);
+      }
+
+      circle.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        vx = 0;
+        vy = 0;
+        circle.setPointerCapture(e.pointerId);
+      });
+
+      svg.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const rect = svg.getBoundingClientRect();
+        bobX = Math.max(20, Math.min(320, e.clientX - rect.left));
+        bobY = Math.max(35, Math.min(230, e.clientY - rect.top));
+        updateSpringPath();
+      });
+
+      window.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+
+      function animate(now) {
+        if (!dragging && lastTime !== null) {
+          const dt = Math.min(0.03, (now - lastTime) / 1000);
+          const dx = bobX - anchorX;
+          const dy = bobY - anchorY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const stretch = dist - restLen;
+
+          const ax = -k * stretch * (dx / dist);
+          const ay = -k * stretch * (dy / dist) + g;
+
+          vx = (vx + ax * dt) * damping;
+          vy = (vy + ay * dt) * damping;
+          bobX += vx * dt;
+          bobY += vy * dt;
+          updateSpringPath();
+        }
+        lastTime = now;
+        requestAnimationFrame(animate);
+      }
+
+      updateSpringPath();
+      requestAnimationFrame(animate);
+    }
+  </script>
+</body>
+</html>
