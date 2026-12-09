@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Visualisasi Gerak Parabola - ChartJS</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 820px;
+      margin: 20px auto;
+      padding: 0 15px;
+      background-color: #ffffff;
+    }
+    .panel {
+      display: flex;
+      height: 220px;
+      margin-bottom: 24px;
+      gap: 12px;
+    }
+    .console-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: #1e1e1e;
+      color: #e6e6e6;
+      border-radius: 6px;
+      overflow: hidden;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .console-title {
+      background-color: #2d2d2d;
+      padding: 6px 10px;
+      font-weight: bold;
+      border-bottom: 1px solid #3e3e3e;
+    }
+    .console-body {
+      padding: 8px 10px;
+      overflow-y: auto;
+      white-space: pre;
+      line-height: 1.4;
+    }
+    .chart-wrap {
+      flex: 2;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      padding: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const x0 = 0, y0 = 0;
+    const v0x = 20, v0y = 40;
+    const ax = 0, ay = -10;
+    const tbeg = 0, tend = 8, dt = 0.5;
+    const n = Math.round((tend - tbeg) / dt);
+
+    const data_xt = [];
+    const data_yt = [];
+    const data_xy = [];
+
+    const lines_xt = ["t\tx"];
+    const lines_yt = ["t\ty"];
+    const lines_xy = ["x\ty"];
+
+    for (let i = 0; i <= n; i++) {
+      const t = tbeg + i * dt;
+      const x = x0 + v0x * t + 0.5 * ax * t * t;
+      const y = y0 + v0y * t + 0.5 * ay * t * t;
+
+      data_xt.push({ x: t, y: x });
+      data_yt.push({ x: t, y: y });
+      data_xy.push({ x: x, y: y });
+
+      lines_xt.push(`${t.toFixed(3)}\t${x.toFixed(3)}`);
+      lines_yt.push(`${t.toFixed(3)}\t${y.toFixed(3)}`);
+      lines_xy.push(`${x.toFixed(3)}\t${y.toFixed(3)}`);
+    }
+
+    const app = document.getElementById("app");
+
+    function createPanel(title, logLines, dataset, xLabel, yLabel, color) {
+      const panel = document.createElement("div");
+      panel.className = "panel";
+
+      const consoleWrap = document.createElement("div");
+      consoleWrap.className = "console-wrap";
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "console-title";
+      titleEl.textContent = title;
+
+      const bodyEl = document.createElement("div");
+      bodyEl.className = "console-body";
+      bodyEl.textContent = logLines.join("\n");
+
+      consoleWrap.append(titleEl, bodyEl);
+
+      const chartWrap = document.createElement("div");
+      chartWrap.className = "chart-wrap";
+      const canvas = document.createElement("canvas");
+      chartWrap.append(canvas);
+
+      panel.append(consoleWrap, chartWrap);
+      app.append(panel);
+
+      new Chart(canvas, {
+        type: "scatter",
+        data: {
+          datasets: [
+            {
+              label: title,
+              data: dataset,
+              radius: 4,
+              hoverRadius: 6,
+              showLine: true,
+              borderColor: color,
+              backgroundColor: color,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              type: "linear",
+              title: { display: true, text: xLabel, font: { size: 14 } },
+            },
+            y: {
+              type: "linear",
+              title: { display: true, text: yLabel, font: { size: 14 } },
+            },
+          },
+        },
+      });
+    }
+
+    createPanel("data x-t", lines_xt, data_xt, "t", "x", "#36a2eb");
+    createPanel("data y-t", lines_yt, data_yt, "t", "y", "#4bc0c0");
+    createPanel("data x-y", lines_xy, data_xy, "x", "y", "#ff6384");
+  </script>
+</body>
+</html>
