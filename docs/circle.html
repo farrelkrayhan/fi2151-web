@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lintasan Melingkar Muatan dalam Medan Magnet</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 780px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+    .wrap {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .console-box {
+      width: 240px;
+      height: 460px;
+      overflow-y: auto;
+      background-color: #1e1e1e;
+      color: #e6e6e6;
+      font-family: monospace;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 6px;
+      white-space: pre;
+      line-height: 1.4;
+    }
+    .chart-box {
+      width: 480px;
+      height: 480px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="console" class="console-box"></div>
+    <div class="chart-box">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const T = 2;
+    const tbeg = 0;
+    const tend = 4;
+    const dt = 0.001 * T;
+    const Tobs = 0.01 * T;
+    const digit = 3;
+    const N = (tend - tbeg) / dt;
+
+    const xc = 2;
+    const yc = 3;
+    const R = 0.5;
+    const w = (2 * Math.PI) / T;
+    const phi0 = Math.PI / 2;
+
+    const data = [];
+    const lines = ["t\tx\ty"];
+
+    let tobs = Tobs;
+    let t = 0;
+
+    for (let n = 0; n <= N; n++) {
+      if (tobs >= Tobs) {
+        const x = xc + R * Math.cos(w * t + phi0);
+        const y = yc + R * Math.sin(w * t + phi0);
+
+        const ts = t.toFixed(digit);
+        const xs = x.toFixed(digit);
+        const ys = y.toFixed(digit);
+
+        data.push({ x: Number(xs), y: Number(ys) });
+        lines.push(`${ts}\t${xs}\t${ys}`);
+        tobs = 0;
+      }
+      t += dt;
+      tobs += dt;
+    }
+
+    document.getElementById("console").textContent = lines.join("\n");
+
+    new Chart(document.getElementById("chart"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          {
+            label: "data",
+            data: data,
+            radius: 4,
+            hoverRadius: 6,
+            showLine: true,
+            borderColor: "#36a2eb",
+            backgroundColor: "#36a2eb",
+          },
+          {
+            label: "center",
+            data: [{ x: xc, y: yc }],
+            radius: 5,
+            hoverRadius: 7,
+            borderColor: "#ff6384",
+            backgroundColor: "#ff6384",
+          },
+        ],
+      },
+      options: {
+        maintainAspectRatio: true,
+        aspectRatio: 1,
+        scales: {
+          x: {
+            type: "linear",
+            title: { display: true, text: "x", font: { size: 14 } },
+          },
+          y: {
+            type: "linear",
+            title: { display: true, text: "y", font: { size: 14 } },
+          },
+        },
+      },
+    });
+  </script>
+</body>
+</html>
