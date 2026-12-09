@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simulasi Bandul Sudut Besar</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body style="font-family: sans-serif; max-width: 720px; margin: 20px auto;">
+  <label for="a-select"><strong>Pilih nilai a:</strong> </label>
+  <select id="a-select">
+    <option value="0.1">0.1</option>
+    <option value="0.2">0.2</option>
+    <option value="0.3">0.3</option>
+    <option value="0.4">0.4</option>
+    <option value="0.5">0.5</option>
+    <option value="0.6">0.6</option>
+    <option value="0.7">0.7</option>
+    <option value="0.8">0.8</option>
+    <option value="0.9" selected>0.9</option>
+    <option value="0.99">0.99</option>
+  </select>
+
+  <div id="cnt" style="margin-top: 15px;"></div>
+
+  <script type="module">
+    import { Console as CLI } from "https://endap.github.io/libs/endap/0.0.4/endap.min.js";
+
+    const select = document.getElementById("a-select");
+    const cnt = document.getElementById("cnt");
+
+    function runSimulation(a) {
+      cnt.innerHTML = "";
+
+      const consoles = CLI.create("150px");
+      cnt.append(consoles.el);
+
+      const T0 = 1;
+      const tbeg = 0;
+      const tend = 4;
+      const dt = 0.001 * T0;
+      const Tobs = 0.05 * T0;
+      const digit = 3;
+      const g = 9.81;
+      const R = 0.248;
+      const A = a * Math.PI;
+      const w0 = Math.sqrt(g / R);
+      const N = (tend - tbeg) / dt;
+
+      consoles.log("t\tθ-the\tθ-num");
+
+      const data_the = [];
+      const data_num = [];
+
+      let tobs = 0;
+      let t = 0;
+      let w_num = 0;
+      let q_num = A;
+
+      for (let n = 0; n <= N; n++) {
+        if (tobs >= Tobs || tobs == 0) {
+          const q_the = A * Math.cos(w0 * t);
+          const t_str = t.toFixed(digit);
+          const q_the_str = q_the.toFixed(digit);
+          const q_num_str = q_num.toFixed(digit);
+
+          data_the.push({ x: Number(t_str), y: Number(q_the_str) });
+          data_num.push({ x: Number(t_str), y: Number(q_num_str) });
+
+          consoles.log(t_str, "\t");
+          consoles.log(q_the_str, "\t");
+          consoles.log(q_num_str);
+          tobs = 0;
+        }
+        w_num += -(g / R) * Math.sin(q_num) * dt;
+        q_num += w_num * dt;
+
+        t += dt;
+        tobs += dt;
+      }
+
+      const can = document.createElement("canvas");
+      Object.assign(can.style, {
+        width: "100%",
+        border: "1px solid #ccc",
+        marginTop: "10px",
+      });
+
+      new Chart(can, {
+        type: "scatter",
+        data: {
+          datasets: [
+            {
+              label: "the",
+              data: data_the,
+              radius: 3,
+              showLine: true,
+              borderColor: "#36a2eb",
+              backgroundColor: "#36a2eb",
+            },
+            {
+              label: "num",
+              data: data_num,
+              radius: 3,
+              showLine: true,
+              borderColor: "#ff6384",
+              backgroundColor: "#ff6384",
+            },
+          ],
+        },
+        options: {
+          scales: {
+            x: {
+              type: "linear",
+              title: { display: true, text: "t", font: { size: 14 } },
+            },
+            y: {
+              type: "linear",
+              title: { display: true, text: "θ", font: { size: 14 } },
+            },
+          },
+        },
+      });
+
+      cnt.append(can);
+    }
+
+    select.addEventListener("change", () => runSimulation(parseFloat(select.value)));
+    runSimulation(parseFloat(select.value));
+  </script>
+</body>
+</html>
