@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Scatter Plot Profil Diameter Batang Bercacat D(x) - Persamaan (1)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 860px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background-color: #ffffff;
+      color: #222;
+    }
+    h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+    .panel {
+      display: flex;
+      height: 360px;
+      gap: 14px;
+    }
+    .console-wrap {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      background-color: #1e1e1e;
+      color: #e6e6e6;
+      border-radius: 6px;
+      overflow: hidden;
+      font-family: monospace;
+      font-size: 12.5px;
+    }
+    .console-title {
+      background-color: #2d2d2d;
+      padding: 7px 10px;
+      font-weight: bold;
+      border-bottom: 1px solid #3e3e3e;
+    }
+    .console-body {
+      padding: 8px 10px;
+      overflow-y: auto;
+      white-space: pre;
+      line-height: 1.45;
+    }
+    .chart-wrap {
+      flex: 2;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Scatter Plot Profil Diameter Batang Bercacat D(x) — Persamaan (1)</h2>
+
+  <div class="panel">
+    <div class="console-wrap">
+      <div class="console-title">data D(x)</div>
+      <div id="console-body" class="console-body"></div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    // Parameter Soal No. 1
+    const L = 1.0;
+    const d0 = 0.01;
+    const xd = 0.5;
+    const l = 0.4;
+    const k = (2 * Math.PI) / l; // Persamaan (2)
+
+    // Persamaan (1): Fungsi diameter D(x)
+    function D(x, alpha) {
+      const left = xd - 0.5 * l;
+      const right = xd + 0.5 * l;
+      if (x > left && x < right) {
+        return d0 * (0.5 * (1 - alpha) * (1 + Math.cos(k * (x - left))) + alpha);
+      }
+      return d0;
+    }
+
+    const n = 40;
+    const dx = L / n;
+
+    const data08 = [];
+    const data05 = [];
+    const data02 = [];
+    const logLines = ["x\tα=0.8\tα=0.5\tα=0.2"];
+
+    for (let i = 0; i <= n; i++) {
+      const x = Number((i * dx).toFixed(4));
+      const y08 = Number(D(x, 0.8).toFixed(5));
+      const y05 = Number(D(x, 0.5).toFixed(5));
+      const y02 = Number(D(x, 0.2).toFixed(5));
+
+      data08.push({ x: x, y: y08 });
+      data05.push({ x: x, y: y05 });
+      data02.push({ x: x, y: y02 });
+
+      logLines.push(
+        `${x.toFixed(3)}\t${y08.toFixed(4)}\t${y05.toFixed(4)}\t${y02.toFixed(4)}`
+      );
+    }
+
+    document.getElementById("console-body").textContent = logLines.join("\n");
+
+    new Chart(document.getElementById("chart"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          {
+            label: "α = 0.8 (d = 0.008)",
+            data: data08,
+            radius: 3.5,
+            hoverRadius: 5.5,
+            showLine: true,
+            borderColor: "#36a2eb",
+            backgroundColor: "#36a2eb",
+          },
+          {
+            label: "α = 0.5 (d = 0.005)",
+            data: data05,
+            radius: 3.5,
+            hoverRadius: 5.5,
+            showLine: true,
+            borderColor: "#4bc0c0",
+            backgroundColor: "#4bc0c0",
+          },
+          {
+            label: "α = 0.2 (d = 0.002)",
+            data: data02,
+            radius: 3.5,
+            hoverRadius: 5.5,
+            showLine: true,
+            borderColor: "#ff6384",
+            backgroundColor: "#ff6384",
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            type: "linear",
+            min: 0,
+            max: 1,
+            title: {
+              display: true,
+              text: "x",
+              font: { size: 14 },
+            },
+          },
+          y: {
+            type: "linear",
+            min: 0,
+            max: 0.011,
+            title: {
+              display: true,
+              text: "D(x)",
+              font: { size: 14 },
+            },
+          },
+        },
+      },
+    });
+  </script>
+</body>
+</html>
