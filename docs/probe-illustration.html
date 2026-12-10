@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ilustrasi Metode Two-Point Probe, Scatter Plot D(x), dan Persamaan (4)</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      max-width: 980px;
+      margin: 20px auto;
+      padding: 0 16px;
+      background-color: #ffffff;
+      color: #222;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 12px 0;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      background: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+    }
+    .controls label {
+      font-weight: 600;
+    }
+    .controls select, .controls input {
+      padding: 4px 8px;
+      font-size: 13.5px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+    }
+    .panel {
+      display: flex;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .console-wrap {
+      flex: 1;
+      min-width: 280px;
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      background-color: #1e1e1e;
+      color: #e6e6e6;
+      border-radius: 6px;
+      overflow: hidden;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .console-title {
+      background-color: #2d2d2d;
+      padding: 8px 10px;
+      font-weight: bold;
+      border-bottom: 1px solid #3e3e3e;
+    }
+    .console-body {
+      padding: 10px;
+      overflow-y: auto;
+      white-space: pre;
+      line-height: 1.45;
+    }
+    .chart-wrap {
+      flex: 2.1;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      padding: 10px;
+      background: #fff;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <h2>Ilustrasi Metode Two-Point Probe, Scatter Plot D(x), dan Persamaan (4)</h2>
+
+  <div class="controls">
+    <div>
+      <label for="alpha-select">Rasio Diameter (α):</label>
+      <select id="alpha-select">
+        <option value="0.8">0.8 (d_min = 0.008)</option>
+        <option value="0.5" selected>0.5 (d_min = 0.005)</option>
+        <option value="0.2">0.2 (d_min = 0.002)</option>
+      </select>
+    </div>
+    <div>
+      <label for="n-select">Jumlah Pias Trapesium (n):</label>
+      <select id="n-select">
+        <option value="6">6</option>
+        <option value="12" selected>12</option>
+        <option value="24">24</option>
+      </select>
+    </div>
+    <div style="color: #555; font-size: 12.5px;">
+      Parameter Tetap: L = 1, d₀ = 0.01, x_d = 0.5, l = 0.4, x_a = 0.2, x_b = 0.8
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="console-wrap">
+      <div class="console-title">data Persamaan (4) & Probe</div>
+      <div id="console-body" class="console-body"></div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="illustration" width="660" height="600"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const L = 1.0;
+    const d0 = 0.01;
+    const xd = 0.5;
+    const l = 0.4;
+    const k = (2 * Math.PI) / l; // Persamaan (2)
+    const xa = 0.2;
+    const xb = 0.8;
+    const rho = 1.68e-8; // Hambatan jenis tembaga (Ohm.m)
+
+    // Persamaan (1): Profil diameter D(x)
+    function D(x, alpha) {
+      const left = xd - 0.5 * l;
+      const right = xd + 0.5 * l;
+      if (x > left && x < right) {
+        return d0 * (0.5 * (1 - alpha) * (1 + Math.cos(k * (x - left))) + alpha);
+      }
+      return d0;
+    }
+
+    function renderAll() {
+      const alpha = parseFloat(document.getElementById("alpha-select").value);
+      const n = parseInt(document.getElementById("n-select").value, 10);
+      const dx = (xb - xa) / n; // Persamaan (5)
+
+      // Hitung titik-titik trapesium i = 1 .. n+1 (Persamaan 6)
+      const nodes = [];
+      for (let i = 1; i <= n + 1; i++) {
+        const xi = xa + (i - 1) * dx;
+        const Di = D(xi, alpha);
+        const invD2 = 1 / (Di * Di);
+        nodes.push({ i, xi, Di, invD2 });
+      }
+
+      // Hitung hambatan total dengan Persamaan (4)
+      let sumTrap = 0;
+      for (let i = 0; i < n; i++) {
+        sumTrap += nodes[i].invD2 + nodes[i + 1].invD2;
+      }
+      const R_defect = ((2 * rho * dx) / Math.PI) * sumTrap;
+      const R_healthy = ((4 * rho * (xb - xa)) / (Math.PI * d0 * d0));
+      const diffPct = ((R_defect - R_healthy) / R_healthy) * 100;
+
+      // Update panel konsol kiri
+      const lines = [
+        `=== RINGKASAN PERHITUNGAN ===`,
+        `alpha (d/d0) = ${alpha.toFixed(2)}`,
+        `n strips     = ${n}`,
+        `dx           = ${dx.toFixed(4)} m`,
+        `rho          = ${rho.toExponential(2)} Ohm.m`,
+        `R_sehat      = ${R_healthy.toExponential(4)} Ohm`,
+        `R_cacat (4)  = ${R_defect.toExponential(4)} Ohm`,
+        `Kenaikan R   = +${diffPct.toFixed(2)} %`,
+        ``,
+        `=== TITIK PIAS (Eqn 4–6) ===`,
+        `i   x_i     D(x_i)   1/D^2(x_i)`,
+      ];
+      nodes.forEach((nd) => {
+        const iStr = String(nd.i).padEnd(3, " ");
+        const xStr = nd.xi.toFixed(3).padEnd(7, " ");
+        const dStr = nd.Di.toFixed(5).padEnd(8, " ");
+        const invStr = nd.invD2.toFixed(0);
+        lines.push(`${iStr} ${xStr} ${dStr} ${invStr}`);
+      });
+      document.getElementById("console-body").textContent = lines.join("\n");
+
+      // Gambar 3 tahap terintegrasi pada Canvas kanan
+      const canvas = document.getElementById("illustration");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const padL = 82;
+      const padR = 28;
+      const plotW = canvas.width - padL - padR;
+      const toX = (x) => padL + (x / L) * plotW;
+
+      // Garis panduan vertikal sejajar untuk x_a, x_d, dan x_b
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.2;
+      [xa, xd, xb].forEach((xVal) => {
+        ctx.beginPath();
+        ctx.moveTo(toX(xVal), 42);
+        ctx.lineTo(toX(xVal), 565);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // ---------------- TAHAP 1: TWO-POINT PROBE & BATANG FISIK ----------------
+      const rodCenterY = 105;
+      const maxHalfH = 24;
+      const yTopRod = rodCenterY - maxHalfH;
+
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 12.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("1. Metode Two-Point Probe pada Batang Logam: R(x_a, x_b) = V / I", padL, 20);
+
+      // Bentuk silinder batang dengan cekungan cacat
+      ctx.fillStyle = "#dbeafe";
+      ctx.strokeStyle = "#1e3a8a";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let s = 0; s <= 120; s++) {
+        const x = s / 120;
+        const h = (D(x, alpha) / d0) * maxHalfH;
+        if (s === 0) ctx.moveTo(toX(x), rodCenterY - h);
+        else ctx.lineTo(toX(x), rodCenterY - h);
+      }
+      for (let s = 120; s >= 0; s--) {
+        const x = s / 120;
+        const h = (D(x, alpha) / d0) * maxHalfH;
+        ctx.lineTo(toX(x), rodCenterY + h);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Kabel & Probe 1 (x_a) dan Probe 2 (x_b)
+      const pxA = toX(xa);
+      const pxB = toX(xb);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pxA, yTopRod);
+      ctx.lineTo(pxA, 42);
+      ctx.lineTo(pxB, 42);
+      ctx.lineTo(pxB, yTopRod);
+      ctx.stroke();
+
+      // Kotak Sumber Arus I & Voltmeter V
+      ctx.fillStyle = "#fef2f2";
+      ctx.strokeStyle = "#dc2626";
+      ctx.fillRect((pxA + pxB) / 2 - 95, 30, 190, 24);
+      ctx.strokeRect((pxA + pxB) / 2 - 95, 30, 190, 24);
+      ctx.fillStyle = "#b91c1c";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Sumber Arus I & Voltmeter V", (pxA + pxB) / 2, 46);
+
+      // Titik kontak probe
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(pxA, yTopRod, 4, 0, Math.PI * 2);
+      ctx.arc(pxB, yTopRod, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText("Probe 1 (x_a = 0.2)", pxA, rodCenterY + maxHalfH + 15);
+      ctx.fillText("Probe 2 (x_b = 0.8)", pxB, rodCenterY + maxHalfH + 15);
+      ctx.fillStyle = "#1e3a8a";
+      ctx.fillText("Cacat (x_d = 0.5)", toX(xd), rodCenterY + 4);
+
+      // ---------------- TAHAP 2: SCATTER PLOT DIAMETER D(x) ----------------
+      const p2Top = 195;
+      const p2H = 135;
+      const yMax2 = 0.0115;
+      const toY2 = (val) => p2Top + p2H - (val / yMax2) * p2H;
+
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 12.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("2. Scatter Plot Diameter D(x) — Persamaan (1) & Titik Diskretisasi", padL, p2Top - 10);
+
+      // Sumbu Tahap 2
+      ctx.strokeStyle = "#333";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(padL, p2Top);
+      ctx.lineTo(padL, p2Top + p2H);
+      ctx.lineTo(padL + plotW, p2Top + p2H);
+      ctx.stroke();
+
+      // Label sumbu Y Tahap 2
+      ctx.fillStyle = "#333";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "right";
+      [0, 0.005, 0.010].forEach((v) => {
+        ctx.fillText(v.toFixed(3), padL - 8, toY2(v) + 4);
+      });
+      ctx.save();
+      ctx.translate(22, p2Top + p2H / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("D(x) (m)", 0, 0);
+      ctx.restore();
+
+      // Garis vertikal pias dari D(x) ke bawah
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1;
+      nodes.forEach((nd) => {
+        ctx.beginPath();
+        ctx.moveTo(toX(nd.xi), toY2(nd.Di));
+        ctx.lineTo(toX(nd.xi), p2Top + p2H);
+        ctx.stroke();
+      });
+
+      // Kurva D(x) penuh [0, 1]
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let s = 0; s <= 100; s++) {
+        const x = s / 100;
+        const y = toY2(D(x, alpha));
+        if (s === 0) ctx.moveTo(toX(x), y);
+        else ctx.lineTo(toX(x), y);
+      }
+      ctx.stroke();
+
+      // Titik-titik scatter D(x_i) pada selang probe
+      ctx.fillStyle = "#2563eb";
+      nodes.forEach((nd) => {
+        ctx.beginPath();
+        ctx.arc(toX(nd.xi), toY2(nd.Di), 3.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#333";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("x₁ = x_a", pxA, p2Top + p2H + 14);
+      ctx.fillText(`x_{${n + 1}} = x_b`, pxB, p2Top + p2H + 14);
+      ctx.fillText(`← n = ${n} pias selebar Δx = ${dx.toFixed(3)} →`, (pxA + pxB) / 2, p2Top + p2H + 14);
+
+      // ---------------- TAHAP 3: ATURAN TRAPESIUM PADA 1/D^2(x) (EQN 4) ----------------
+      const p3Top = 390;
+      const p3H = 165;
+      const maxInvD2 = 1 / Math.pow(alpha * d0, 2);
+      const yMax3 = maxInvD2 * 1.15;
+      const toY3 = (val) => p3Top + p3H - (val / yMax3) * p3H;
+
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 12.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("3. Penjumlahan Pias Trapesium 1/D²(x) — Persamaan (4)", padL, p3Top - 10);
+
+      // Arsiran tiap trapesium ke-i
+      for (let i = 0; i < n; i++) {
+        const x1 = nodes[i].xi;
+        const x2 = nodes[i + 1].xi;
+        const y1 = toY3(nodes[i].invD2);
+        const y2 = toY3(nodes[i + 1].invD2);
+        const yBase = p3Top + p3H;
+
+        ctx.fillStyle = i % 2 === 0 ? "rgba(220, 38, 38, 0.22)" : "rgba(249, 115, 22, 0.22)";
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 1.2;
+
+        ctx.beginPath();
+        ctx.moveTo(toX(x1), yBase);
+        ctx.lineTo(toX(x1), y1);
+        ctx.lineTo(toX(x2), y2);
+        ctx.lineTo(toX(x2), yBase);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Titik puncak trapesium
+      ctx.fillStyle = "#b91c1c";
+      nodes.forEach((nd) => {
+        ctx.beginPath();
+        ctx.arc(toX(nd.xi), toY3(nd.invD2), 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Sumbu Tahap 3
+      ctx.strokeStyle = "#333";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(padL, p3Top);
+      ctx.lineTo(padL, p3Top + p3H);
+      ctx.lineTo(padL + plotW, p3Top + p3H);
+      ctx.stroke();
+
+      // Label sumbu Y & X Tahap 3
+      ctx.fillStyle = "#333";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "right";
+      [0, maxInvD2 * 0.5, maxInvD2].forEach((v) => {
+        ctx.fillText(Math.round(v).toLocaleString("en-US"), padL - 8, toY3(v) + 4);
+      });
+      ctx.save();
+      ctx.translate(22, p3Top + p3H / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("1 / D²(x) (m⁻²)", 0, 0);
+      ctx.restore();
+
+      ctx.textAlign = "center";
+      [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0].forEach((xv) => {
+        ctx.fillText(xv.toFixed(1), toX(xv), p3Top + p3H + 16);
+      });
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText("Posisi x (m)", padL + plotW / 2, p3Top + p3H + 34);
+
+      // Kotak keterangan rumus di dalam grafik Tahap 3
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("R(x_a, x_b) ≈ (2ρΔx / π) Σ [ 1/D²(x_i) + 1/D²(x_{i+1}) ]", padL + 10, p3Top + 20);
+    }
+
+    document.getElementById("alpha-select").addEventListener("change", renderAll);
+    document.getElementById("n-select").addEventListener("change", renderAll);
+    renderAll();
+  </script>
+</body>
+</html>
