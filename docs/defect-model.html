@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Model Deteksi Cacat Penipisan Batang 1-D (Issue #93)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 880px;
+      margin: 20px auto;
+      padding: 0 16px;
+      color: #222;
+    }
+    h2 { font-size: 18px; margin-bottom: 12px; }
+    .panel { display: flex; gap: 14px; align-items: stretch; }
+    .console-box {
+      flex: 1;
+      background: #1e1e1e;
+      color: #e6e6e6;
+      font-family: monospace;
+      font-size: 12.5px;
+      padding: 12px;
+      border-radius: 6px;
+      white-space: pre;
+      line-height: 1.45;
+      overflow-y: auto;
+    }
+    .charts-box {
+      flex: 1.8;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chart-card {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 8px;
+      height: 210px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Pemodelan Termal & Listrik Batang Logam 1-D dengan Cacat Penipisan</h2>
+
+  <div class="panel">
+    <div id="output" class="console-box"></div>
+    <div class="charts-box">
+      <div class="chart-card"><canvas id="tempChart"></canvas></div>
+      <div class="chart-card"><canvas id="resChart"></canvas></div>
+    </div>
+  </div>
+
+  <script>
+    // Parameter Sistem (1-D segmented rod)
+    const N = 40;              // Jumlah segmen
+    const L = 1.0;             // Panjang batang (m)
+    const dx = L / N;          // Langkah segmen (m)
+    const TC = 300;            // Suhu ujung kiri x = 0 (K)
+    const TE = 320;            // Suhu lingkungan (K), TC < TE < TH
+    const TH = 400;            // Suhu ujung kanan x = L (K)
+
+    const kCond = 200;         // Konduktivitas termal (W/m.K)
+    const eps = 0.5;           // Emisivitas permukaan
+    const sigma = 5.67e-8;     // Konstanta Stefan-Boltzmann
+    const rho0 = 2.8e-8;       // Hambatan jenis dasar (Ohm.m)
+    const alphaT = 0.004;      // Koefisien suhu hambatan (1/K)
+
+    const r0 = 0.005;          // Jari-jari sehat (m)
+    const rDefect = 0.0025;    // Jari-jari segmen menipis (50% dari r0)
+    const idxDefect = 20;      // Cacat tepat di tengah (x = 0.5 m)
+    const idxA = 12;           // Titik ukur x_A (x = 0.3 m)
+    const idxB = 28;           // Titik ukur x_B (x = 0.7 m)
+
+    function solveRod(hasDefect) {
+      const r = Array.from({ length: N + 1 }, (_, i) =>
+        hasDefect && Math.abs(i - idxDefect) <= 1 ? rDefect : r0
+      );
+      const A = r.map((rad) => Math.PI * rad * rad);
+
+      // Inisialisasi profil suhu linear (solusi awal Laplace murni)
+      let T = Array.from({ length: N + 1 }, (_, i) => TC + ((TH - TC) * i) / N);
+
+      // Iterasi beda hingga steady-state: Konduksi (Laplace) + Radiasi (Stefan-Boltzmann)
+      for (let iter = 0; iter < 8000; iter++) {
+        const Tnext = [...T];
+        Tnext[0] = TC;
+        Tnext[N] = TH;
+        for (let i = 1; i < N; i++) {
+          const A_left = 0.5 * (A[i - 1] + A[i]);
+          const A_right = 0.5 * (A[i] + A[i + 1]);
+          const condLeft = (kCond * A_left) / dx;
+          const condRight = (kCond * A_right) / dx;
+          const areaSurf = 2 * Math.PI * r[i] * dx;
+          const radLoss = eps * sigma * areaSurf * (Math.pow(T[i], 4) - Math.pow(TE, 4));
+
+          Tnext[i] = (condLeft * T[i - 1] + condRight * T[i + 1] - radLoss) / (condLeft + condRight);
+        }
+        T = Tnext;
+      }
+
+      // Hitung hambatan listrik tiap segmen dengan Hukum Pouillet
+      const R = T.map((temp, i) => {
+        const rho = rho0 * (1 + alphaT * (temp - TC));
+        return (rho * dx) / A[i];
+      });
+
+      return { T, R };
+    }
+
+    const healthy = solveRod(false);
+    const defective = solveRod(true);
+
+    const xVals = Array.from({ length: N + 1 }, (_, i) => Number((i * dx).toFixed(3)));
+
+    // Laporan perbandingan di titik x_A dan x_B
+    const lines = [
+      `=== PERBANDINGAN TITIK UKUR ===`,
+      `Lokasi Cacat : x_d = ${(idxDefect * dx).toFixed(2)} m`,
+      `Titik A      : x_A = ${(idxA * dx).toFixed(2)} m`,
+      `Titik B      : x_B = ${(idxB * dx).toFixed(2)} m`,
+      ``,
+      `[Titik x_A]`,
+      `T_sehat  = ${healthy.T[idxA].toFixed(2)} K`,
+      `T_cacat  = ${defective.T[idxA].toFixed(2)} K`,
+      `ΔT_A     = ${(defective.T[idxA] - healthy.T[idxA]).toFixed(2)} K`,
+      `R_sehat  = ${healthy.R[idxA].toExponential(3)} Ω`,
+      `R_cacat  = ${defective.R[idxA].toExponential(3)} Ω`,
+      ``,
+      `[Titik x_B]`,
+      `T_sehat  = ${healthy.T[idxB].toFixed(2)} K`,
+      `T_cacat  = ${defective.T[idxB].toFixed(2)} K`,
+      `ΔT_B     = ${(defective.T[idxB] - healthy.T[idxB]).toFixed(2)} K`,
+      `R_sehat  = ${healthy.R[idxB].toExponential(3)} Ω`,
+      `R_cacat  = ${defective.R[idxB].toExponential(3)} Ω`,
+    ];
+    document.getElementById("output").textContent = lines.join("\n");
+
+    // Grafik 1: Profil Suhu T(x)
+    new Chart(document.getElementById("tempChart"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          {
+            label: "T(x) Batang Sehat (K)",
+            data: xVals.map((x, i) => ({ x, y: healthy.T[i] })),
+            showLine: true,
+            radius: 2,
+            borderColor: "#36a2eb",
+            backgroundColor: "#36a2eb",
+          },
+          {
+            label: "T(x) Batang Cacat (K)",
+            data: xVals.map((x, i) => ({ x, y: defective.T[i] })),
+            showLine: true,
+            radius: 2,
+            borderColor: "#ff6384",
+            backgroundColor: "#ff6384",
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { type: "linear", title: { display: true, text: "x (m)" } },
+          y: { type: "linear", title: { display: true, text: "Suhu T (K)" } },
+        },
+      },
+    });
+
+    // Grafik 2: Profil Hambatan Segmen R(x)
+    new Chart(document.getElementById("resChart"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          {
+            label: "R(x) Batang Sehat (Ω)",
+            data: xVals.map((x, i) => ({ x, y: healthy.R[i] })),
+            showLine: true,
+            radius: 2,
+            borderColor: "#4bc0c0",
+            backgroundColor: "#4bc0c0",
+          },
+          {
+            label: "R(x) Batang Cacat (Ω)",
+            data: xVals.map((x, i) => ({ x, y: defective.R[i] })),
+            showLine: true,
+            radius: 2,
+            borderColor: "#ff9f40",
+            backgroundColor: "#ff9f40",
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { type: "linear", title: { display: true, text: "x (m)" } },
+          y: { type: "linear", title: { display: true, text: "Hambatan R (Ω)" } },
+        },
+      },
+    });
+  </script>
+</body>
+</html>
